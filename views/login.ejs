@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录 - 智慧星课时管理系统</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#4F46E5',
+            secondary: '#10B981',
+            danger: '#EF4444',
+            dark: '#1F2937',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      }
+    }
+  </script>
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .card-shadow {
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
+      }
+      .input-focus {
+        @apply focus:ring-2 focus:ring-primary/50 focus:border-primary focus:outline-none;
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-md">
+    <div class="text-center mb-8">
+      <div class="inline-block mb-4">
+        <img src="/logo.png" alt="智慧星logo" class="w-24 h-24 rounded-full">
+      </div>
+      <h1 class="text-[clamp(1.8rem,4vw,2.5rem)] font-bold text-dark mb-2">智慧星课时管理系统</h1>
+      <p class="text-gray-500">请登录以继续</p>
+    </div>
+
+    <div class="bg-white rounded-xl p-6 card-shadow mb-6 transition-all duration-300 hover:shadow-lg">
+      <div class="tab-buttons flex mb-6 border-b">
+        <button id="login-tab" class="flex-1 py-3 px-4 text-primary border-b-2 border-primary font-medium">登录</button>
+        <button id="change-password-tab" class="flex-1 py-3 px-4 text-gray-500 hover:text-gray-700 transition-colors">修改密码</button>
+      </div>
+
+      <!-- 登录表单 -->
+      <div id="login-form" class="space-y-4">
+        <div>
+          <label for="login-username" class="block text-sm font-medium text-gray-700 mb-1">用户名</label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <i class="fa fa-user text-gray-400"></i>
+            </div>
+            <input type="text" id="login-username" value="zhx" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg input-focus transition-all" placeholder="输入用户名">
+          </div>
+        </div>
+
+        <div>
+          <label for="login-password" class="block text-sm font-medium text-gray-700 mb-1">密码</label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <i class="fa fa-lock text-gray-400"></i>
+            </div>
+            <input type="password" id="login-password" value="123456" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg input-focus transition-all" placeholder="输入密码">
+          </div>
+        </div>
+
+        <div class="pt-2">
+          <button id="login-btn" class="w-full bg-primary hover:bg-primary/90 text-white font-medium py-2.5 px-4 rounded-lg transition-all duration-200 flex items-center justify-center">
+            <i class="fa fa-sign-in mr-2"></i> 登录
+          </button>
+        </div>
+
+        <div id="login-message" class="hidden p-3 rounded-lg text-center"></div>
+      </div>
+
+      <!-- 修改密码表单 -->
+      <div id="change-password-form" class="space-y-4 hidden">
+        <div>
+          <label for="cp-username" class="block text-sm font-medium text-gray-700 mb-1">用户名</label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <i class="fa fa-user text-gray-400"></i>
+            </div>
+            <input type="text" id="cp-username" value="zhx" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg input-focus transition-all" placeholder="输入用户名">
+          </div>
+        </div>
+
+        <div>
+          <label for="cp-old-password" class="block text-sm font-medium text-gray-700 mb-1">旧密码</label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <i class="fa fa-lock text-gray-400"></i>
+            </div>
+            <input type="password" id="cp-old-password" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg input-focus transition-all" placeholder="输入旧密码">
+          </div>
+        </div>
+
+        <div>
+          <label for="cp-new-password" class="block text-sm font-medium text-gray-700 mb-1">新密码</label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <i class="fa fa-lock text-gray-400"></i>
+            </div>
+            <input type="password" id="cp-new-password" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg input-focus transition-all" placeholder="输入新密码">
+          </div>
+        </div>
+
+        <div class="pt-2">
+          <button id="change-password-btn" class="w-full bg-secondary hover:bg-secondary/90 text-white font-medium py-2.5 px-4 rounded-lg transition-all duration-200 flex items-center justify-center">
+            <i class="fa fa-key mr-2"></i> 修改密码
+          </button>
+        </div>
+
+        <div id="cp-message" class="hidden p-3 rounded-lg text-center"></div>
+      </div>
+    </div>
+
+    <div class="text-center text-gray-500 text-sm">
+      <p>© 2025 智慧星课时管理系统. 保留所有权利.</p>
+    </div>
+  </div>
+
+  <script>
+    // 标签切换
+    document.getElementById('login-tab').addEventListener('click', function() {
+      showTab('login');
+    });
+
+    document.getElementById('change-password-tab').addEventListener('click', function() {
+      showTab('change-password');
+    });
+
+    function showTab(tabName) {
+      // 隐藏所有表单
+      document.getElementById('login-form').classList.add('hidden');
+      document.getElementById('change-password-form').classList.add('hidden');
+
+      // 重置标签样式
+      document.getElementById('login-tab').classList.remove('text-primary', 'border-primary');
+      document.getElementById('login-tab').classList.add('text-gray-500');
+      document.getElementById('change-password-tab').classList.remove('text-primary', 'border-primary');
+      document.getElementById('change-password-tab').classList.add('text-gray-500');
+
+      // 显示选中的表单和标签
+      if (tabName === 'login') {
+        document.getElementById('login-form').classList.remove('hidden');
+        document.getElementById('login-tab').classList.add('text-primary', 'border-primary');
+        document.getElementById('login-tab').classList.remove('text-gray-500');
+      } else {
+        document.getElementById('change-password-form').classList.remove('hidden');
+        document.getElementById('change-password-tab').classList.add('text-primary', 'border-primary');
+        document.getElementById('change-password-tab').classList.remove('text-gray-500');
+      }
+
+      // 清除消息
+      document.getElementById('login-message').classList.add('hidden');
+      document.getElementById('cp-message').classList.add('hidden');
+    }
+
+    // 登录功能
+    document.getElementById('login-btn').addEventListener('click', async function() {
+      const username = document.getElementById('login-username').value;
+      const password = document.getElementById('login-password').value;
+      const messageEl = document.getElementById('login-message');
+
+      if (!username || !password) {
+        showMessage(messageEl, '用户名和密码不能为空', 'danger');
+        return;
+      }
+
+      try {
+        const response = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ username, password })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          showMessage(messageEl, data.message, 'success');
+          // 延迟跳转
+          setTimeout(() => {
+            window.location.href = '/';
+          }, 1000);
+        } else {
+          showMessage(messageEl, data.message, 'danger');
+        }
+      } catch (error) {
+        showMessage(messageEl, '网络错误，请重试', 'danger');
+        console.error('Login error:', error);
+      }
+    });
+
+    // 修改密码功能
+    document.getElementById('change-password-btn').addEventListener('click', async function() {
+      const username = document.getElementById('cp-username').value;
+      const oldPassword = document.getElementById('cp-old-password').value;
+      const newPassword = document.getElementById('cp-new-password').value;
+      const messageEl = document.getElementById('cp-message');
+
+      if (!username || !oldPassword || !newPassword) {
+        showMessage(messageEl, '所有字段不能为空', 'danger');
+        return;
+      }
+
+      if (newPassword.length < 6) {
+        showMessage(messageEl, '新密码长度不能少于6位', 'danger');
+        return;
+      }
+
+      try {
+        const response = await fetch('/api/auth/change-password', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ username, oldPassword, newPassword })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          showMessage(messageEl, data.message, 'success');
+          // 重置表单
+          document.getElementById('cp-old-password').value = '';
+          document.getElementById('cp-new-password').value = '';
+          // 切换到登录标签
+          setTimeout(() => {
+            showTab('login');
+          }, 1500);
+        } else {
+          showMessage(messageEl, data.message, 'danger');
+        }
+      } catch (error) {
+        showMessage(messageEl, '网络错误，请重试', 'danger');
+        console.error('Change password error:', error);
+      }
+    });
+
+    // 显示消息
+    function showMessage(element, text, type) {
+      element.textContent = text;
+      element.className = 'p-3 rounded-lg text-center ' +
+        (type === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700');
+      element.classList.remove('hidden');
+    }
+
+    // 初始显示登录标签
+    showTab('login');
+  </script>
+</body>
+</html>

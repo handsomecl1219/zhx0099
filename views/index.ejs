@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>智慧星课时管理系统</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#3b82f6',
+            secondary: '#10b981',
+            accent: '#f59e0b',
+            dark: '#1e293b',
+            light: '#f8fafc'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      }
+    }
+  </script>
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .transition-all-300 {
+        transition: all 300ms ease-in-out;
+      }
+      .shadow-custom {
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 font-sans">
+  <div class="min-h-screen flex flex-col">
+    <!-- 导航栏 -->
+    <nav class="bg-primary text-white shadow-md">
+      <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+        <div class="flex items-center space-x-2">
+          <img src="/logo.png" alt="智慧星logo" class="w-10 h-10 rounded-full mr-2">
+          <h1 class="text-xl font-bold">智慧星课时管理系统</h1>
+        </div>
+        <div class="hidden md:flex space-x-6">
+          <a href="#students" class="hover:text-gray-200 transition-all-300">学员管理</a>
+          <a href="#attendances" class="hover:text-gray-200 transition-all-300">课时记录</a>
+          <a href="#statistics" class="hover:text-gray-200 transition-all-300">统计分析</a>
+        </div>
+        <button class="md:hidden text-xl" id="menu-toggle">
+          <i class="fa fa-bars"></i>
+        </button>
+      </div>
+      <!-- 移动端菜单 -->
+      <div class="md:hidden hidden bg-primary-dark px-4 py-2" id="mobile-menu">
+        <a href="#students" class="block py-2 hover:text-gray-200 transition-all-300">学员管理</a>
+        <a href="#attendances" class="block py-2 hover:text-gray-200 transition-all-300">课时记录</a>
+        <a href="#statistics" class="block py-2 hover:text-gray-200 transition-all-300">统计分析</a>
+      </div>
+    </nav>
+
+    <!-- 主内容区 -->
+    <main class="flex-grow container mx-auto px-4 py-8">
+      <!-- 数据概览 -->
+      <section class="mb-12">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <div class="bg-white rounded-lg shadow-custom p-6 flex items-center justify-between">
+            <div>
+              <p class="text-gray-500 text-sm font-medium">总学员数</p>
+              <h3 class="text-3xl font-bold text-dark mt-1" id="total-students">0</h3>
+            </div>
+            <div class="bg-primary/10 p-3 rounded-full">
+              <i class="fa fa-users text-primary text-xl"></i>
+            </div>
+          </div>
+          <div class="bg-white rounded-lg shadow-custom p-6 flex items-center justify-between">
+            <div>
+              <p class="text-gray-500 text-sm font-medium">总课时数</p>
+              <h3 class="text-3xl font-bold text-dark mt-1" id="total-hours">0</h3>
+            </div>
+            <div class="bg-secondary/10 p-3 rounded-full">
+              <i class="fa fa-clock-o text-secondary text-xl"></i>
+            </div>
+          </div>
+          <div class="bg-white rounded-lg shadow-custom p-6 flex items-center justify-between">
+            <div>
+              <p class="text-gray-500 text-sm font-medium">已上课时</p>
+              <h3 class="text-3xl font-bold text-dark mt-1" id="used-hours">0</h3>
+            </div>
+            <div class="bg-accent/10 p-3 rounded-full">
+              <i class="fa fa-check-circle text-accent text-xl"></i>
+            </div>
+          </div>
+          <div class="bg-white rounded-lg shadow-custom p-6 flex items-center justify-between">
+            <div>
+              <p class="text-gray-500 text-sm font-medium">剩余总课时</p>
+              <h3 class="text-3xl font-bold text-dark mt-1" id="remaining-hours">0</h3>
+            </div>
+            <div class="bg-purple-500/10 p-3 rounded-full">
+              <i class="fa fa-hourglass-half text-purple-500 text-xl"></i>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 学员管理 -->
+      <section id="students" class="mb-12">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-bold text-dark flex items-center">
+            <i class="fa fa-user-circle mr-2 text-primary"></i>学员管理
+          </h2>
+          <button id="add-student-btn" class="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-lg shadow transition-all-300 flex items-center">
+            <i class="fa fa-plus mr-2"></i>添加学员
+          </button>
+        </div>
+        <div class="bg-white rounded-lg shadow-custom overflow-hidden">
+          <div class="p-4 border-b">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div class="relative">
+                <input type="text" id="student-search" placeholder="搜索学员..." class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg w-full md:w-64 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                <i class="fa fa-search absolute left-3 top-3 text-gray-400"></i>
+              </div>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">学员编号</th>
+                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">姓名</th>
+                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">总课时</th>
+                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">已用课时</th>
+                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">剩余课时</th>
+                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                </tr>
+              </thead>
+              <tbody class="bg-white divide-y divide-gray-200" id="students-table-body">
+                <!-- 学员数据将通过JavaScript动态加载 -->
+                <tr class="text-center">
+                  <td colspan="6" class="px-6 py-10 text-gray-500">
+                    <i class="fa fa-spinner fa-spin mr-2"></i>加载中学员数据...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 课时记录 -->
+      <section id="attendances" class="mb-12">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-bold text-dark flex items-center">
+            <i class="fa fa-calendar-check-o mr-2 text-secondary"></i>课时记录
+          </h2>
+          <button id="add-attendance-btn" class="bg-secondary hover:bg-secondary/90 text-white px-4 py-2 rounded-lg shadow transition-all-300 flex items-center">
+            <i class="fa fa-plus mr-2"></i>添加课时记录
+          </button>
+        </div>
+        <div class="bg-white rounded-lg shadow-custom overflow-hidden">
+          <div class="p-4 border-b">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div class="relative">
+                <input type="text" id="attendance-search" placeholder="搜索记录..." class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg w-full md:w-64 focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent">
+                <i class="fa fa-search absolute left-3 top-3 text-gray-400"></i>
+              </div>
+              <div class="flex gap-2">
+                <select id="attendance-student-filter" class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent bg-white">
+                  <option value="all">所有学员</option>
+                  <!-- 学员选项将通过JavaScript动态加载 -->
+                </select>
+                <input type="date" id="attendance-date-filter" class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent bg-white">
+              </div>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">学员</th>
+                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">上课日期</th>
+                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">课时数</th>
+                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                </tr>
+              </thead>
+              <tbody class="bg-white divide-y divide-gray-200" id="attendances-table-body">
+                <!-- 课时记录数据将通过JavaScript动态加载 -->
+                <tr class="text-center">
+                  <td colspan="4" class="px-6 py-10 text-gray-500">
+                    <i class="fa fa-spinner fa-spin mr-2"></i>加载中课时记录...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 预警通知 -->
+      <section id="alerts" class="mb-6">
+        <div id="low-hours-alert" class="bg-yellow-50 border-l-4 border-yellow-400 p-4 hidden">
+          <div class="flex">
+            <div class="flex-shrink-0">
+              <i class="fa fa-exclamation-triangle text-yellow-500"></i>
+            </div>
+            <div class="ml-3">
+              <p id="alert-message" class="text-sm text-yellow-700"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 统计分析 -->
+      <section id="statistics" class="mb-12">
+        <h2 class="text-2xl font-bold text-dark flex items-center mb-6">
+          <i class="fa fa-bar-chart mr-2 text-accent"></i>统计分析
+        </h2>
+        <div class="grid grid-cols-1 gap-6">
+
+          <div class="bg-white rounded-lg shadow-custom p-6">
+            <h3 class="text-lg font-semibold mb-4">学员课时分布</h3>
+            <canvas id="students-hours-chart" height="125"></canvas>
+          </div>
+
+          <div class="bg-white rounded-lg shadow-custom p-6">
+            <h3 class="text-lg font-semibold mb-4">交费金额统计</h3>
+            <canvas id="monthly-payments-chart" height="125"></canvas>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-dark text-white py-6">
+      <div class="container mx-auto px-4 text-center">
+        <p>&copy; 2025 智慧星课时管理系统. 保留所有权利.</p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 编辑学员模态框 -->
+<div id="edit-student-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+  <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6 transform transition-all-300 scale-95 opacity-0" id="edit-modal-content">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="text-xl font-bold text-dark">编辑学员</h3>
+      <button id="close-edit-student-modal" class="text-gray-400 hover:text-gray-600">
+        <i class="fa fa-times text-xl"></i>
+      </button>
+    </div>
+    <form id="edit-student-form">
+      <input type="hidden" id="edit-student-id">
+      <div class="mb-4">
+        <label for="edit-student-id-input" class="block text-gray-700 text-sm font-medium mb-2">学员编号</label>
+        <input type="text" id="edit-student-id-input" name="student_id" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+      </div>
+      <div class="mb-4">
+        <label for="edit-student-name" class="block text-gray-700 text-sm font-medium mb-2">姓名</label>
+        <input type="text" id="edit-student-name" name="name" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+      </div>
+      <div class="mb-4">
+        <label for="edit-total-hours" class="block text-gray-700 text-sm font-medium mb-2">总课时</label>
+        <input type="number" id="edit-total-hours" name="total_hours" step="0.1" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+      </div>
+      <div class="mb-6">
+        <label for="edit-payment-amount" class="block text-gray-700 text-sm font-medium mb-2">交费金额</label>
+        <input type="number" id="edit-payment-amount" name="payment_amount" step="0.01" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+      </div>
+      <div class="flex justify-end space-x-3">
+        <button type="button" id="cancel-edit-student" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-all-300">取消</button>
+        <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-all-300">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 添加学员模态框 -->
+  <div id="add-student-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6 transform transition-all-300 scale-95 opacity-0" id="modal-content">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-xl font-bold text-dark">添加学员</h3>
+        <button id="close-student-modal" class="text-gray-400 hover:text-gray-600">
+          <i class="fa fa-times text-xl"></i>
+        </button>
+      </div>
+      <form id="add-student-form">
+        <!-- 学员编号由系统自动生成 -->
+        <div class="mb-4">
+          <label for="student-name" class="block text-gray-700 text-sm font-medium mb-2">姓名</label>
+          <input type="text" id="student-name" name="name" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+        </div>
+        <div class="mb-4">
+          <label for="total-hours" class="block text-gray-700 text-sm font-medium mb-2">总课时</label>
+          <input type="number" id="total-hours" name="total_hours" step="0.1" min="0" value="0" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+        </div>
+        <div class="mb-6">
+          <label for="payment-amount" class="block text-gray-700 text-sm font-medium mb-2">交费金额</label>
+          <input type="number" id="payment-amount" name="payment_amount" step="0.01" min="0" value="0" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+        </div>
+        <div class="flex justify-end space-x-3">
+          <button type="button" id="cancel-add-student" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-all-300">取消</button>
+          <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-all-300">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 添加课时记录模态框 -->
+
+  <!-- 编辑课时记录模态框 -->
+<div id="edit-attendance-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+  <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6 transform transition-all-300 scale-95 opacity-0" id="edit-attendance-modal-content">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="text-xl font-bold text-dark">编辑课时记录</h3>
+      <button id="close-edit-attendance-modal" class="text-gray-400 hover:text-gray-600">
+        <i class="fa fa-times text-xl"></i>
+      </button>
+    </div>
+    <form id="edit-attendance-form">
+      <input type="hidden" id="edit-attendance-id">
+      <div class="mb-4">
+        <label for="edit-attendance-student" class="block text-gray-700 text-sm font-medium mb-2">选择学员</label>
+        <select id="edit-attendance-student" name="student_id" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent">
+          <option value="">-- 请选择学员 --</option>
+          <!-- 学员选项将通过JavaScript动态加载 -->
+        </select>
+      </div>
+      <div class="mb-4">
+        <label for="edit-attendance-date" class="block text-gray-700 text-sm font-medium mb-2">上课时间</label>
+        <input type="datetime-local" id="edit-attendance-date" name="class_date" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent">
+      </div>
+      <div class="mb-6">
+        <label for="edit-attendance-hours" class="block text-gray-700 text-sm font-medium mb-2">课时数</label>
+        <input type="number" id="edit-attendance-hours" name="hours" step="0.1" min="0.1" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent">
+      </div>
+      <div class="flex justify-end space-x-3">
+        <button type="button" id="cancel-edit-attendance" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-all-300">取消</button>
+        <button type="submit" class="px-4 py-2 bg-secondary text-white rounded-lg hover:bg-secondary/90 transition-all-300">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+  <div id="add-attendance-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6 transform transition-all-300 scale-95 opacity-0" id="attendance-modal-content">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-xl font-bold text-dark">添加课时记录</h3>
+        <button id="close-attendance-modal" class="text-gray-400 hover:text-gray-600">
+          <i class="fa fa-times text-xl"></i>
+        </button>
+      </div>
+      <form id="add-attendance-form">
+        <div class="mb-4">
+          <label for="attendance-student" class="block text-gray-700 text-sm font-medium mb-2">选择学员</label>
+          <select id="attendance-student" name="student_id" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent">
+            <option value="">-- 请选择学员 --</option>
+            <!-- 学员选项将通过JavaScript动态加载 -->
+          </select>
+        </div>
+        <div class="mb-4">
+          <label for="attendance-date" class="block text-gray-700 text-sm font-medium mb-2">上课时间</label>
+          <input type="datetime-local" id="attendance-date" name="class_date" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent">
+        </div>
+        <div class="mb-6">
+          <label for="attendance-hours" class="block text-gray-700 text-sm font-medium mb-2">课时数</label>
+          <input type="number" id="attendance-hours" name="hours" step="0.1" min="0.1" value="1" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent">
+        </div>
+        <div class="flex justify-end space-x-3">
+          <button type="button" id="cancel-add-attendance" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-all-300">取消</button>
+          <button type="submit" class="px-4 py-2 bg-secondary text-white rounded-lg hover:bg-secondary/90 transition-all-300">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // DOM元素
+    const editAttendanceModal = document.getElementById('edit-attendance-modal');
+    const editAttendanceModalContent = document.getElementById('edit-attendance-modal-content');
+    const closeEditAttendanceModal = document.getElementById('close-edit-attendance-modal');
+    const cancelEditAttendance = document.getElementById('cancel-edit-attendance');
+    const editAttendanceForm = document.getElementById('edit-attendance-form');
+    const editAttendanceStudent = document.getElementById('edit-attendance-student');
+    const editAttendanceDate = document.getElementById('edit-attendance-date');
+    const editAttendanceHours = document.getElementById('edit-attendance-hours');
+    const editAttendanceId = document.getElementById('edit-attendance-id');
+    const menuToggle = document.getElementById('menu-toggle');
+    const mobileMenu = document.getElementById('mobile-menu');
+    const addStudentBtn = document.getElementById('add-student-btn');
+    const addStudentModal = document.getElementById('add-student-modal');
+    const modalContent = document.getElementById('modal-content');
+    const closeStudentModal = document.getElementById('close-student-modal');
+    const cancelAddStudent = document.getElementById('cancel-add-student');
+    const addStudentForm = document.getElementById('add-student-form');
+    const editStudentModal = document.getElementById('edit-student-modal');
+    const editModalContent = document.getElementById('edit-modal-content');
+    const closeEditStudentModal = document.getElementById('close-edit-student-modal');
+    const cancelEditStudent = document.getElementById('cancel-edit-student');
+    const editStudentForm = document.getElementById('edit-student-form');
+    const addAttendanceBtn = document.getElementById('add-attendance-btn');
+    const addAttendanceModal = document.getElementById('add-attendance-modal');
+    const attendanceModalContent = document.getElementById('attendance-modal-content');
+    const closeAttendanceModal = document.getElementById('close-attendance-modal');
+    const cancelAddAttendance = document.getElementById('cancel-add-attendance');
+    const addAttendanceForm = document.getElementById('add-attendance-form');
+    const studentSearch = document.getElementById('student-search');
+    const attendanceSearch = document.getElementById('attendance-search');
+    const attendanceStudentFilter = document.getElementById('attendance-student-filter');
+    const attendanceDateFilter = document.getElementById('attendance-date-filter');
+    const studentsTableBody = document.getElementById('students-table-body');
+    const attendancesTableBody = document.getElementById('attendances-table-body');
+    const totalStudents = document.getElementById('total-students');
+    const totalHours = document.getElementById('total-hours');
+    const usedHours = document.getElementById('used-hours');
+    const remainingHours = document.getElementById('remaining-hours');
+    const attendanceStudent = document.getElementById('attendance-student');
+
+    // 移动菜单切换
+    menuToggle.addEventListener('click', () => {
+      mobileMenu.classList.toggle('hidden');
+    });
+
+    // 显示模态框动画
+    function showModal(modal, content) {
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        content.classList.remove('scale-95', 'opacity-0');
+        content.classList.add('scale-100', 'opacity-100');
+      }, 10);
+    }
+
+    // 隐藏模态框动画
+    function hideModal(modal, content) {
+      content.classList.remove('scale-100', 'opacity-100');
+      content.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+      }, 300);
+    }
+
+    // 学员模态框事件
+    addStudentBtn.addEventListener('click', () => {
+      showModal(addStudentModal, modalContent);
+    });
+
+    closeStudentModal.addEventListener('click', () => {
+      hideModal(addStudentModal, modalContent);
+    });
+
+    cancelAddStudent.addEventListener('click', () => {
+      hideModal(addStudentModal, modalContent);
+    });
+
+    // 课时记录模态框事件
+    addAttendanceBtn.addEventListener('click', () => {
+      loadStudentsForAttendance();
+      showModal(addAttendanceModal, attendanceModalContent);
+    });
+
+    closeAttendanceModal.addEventListener('click', () => {
+      hideModal(addAttendanceModal, attendanceModalContent);
+    });
+
+    cancelAddAttendance.addEventListener('click', () => {
+      hideModal(addAttendanceModal, attendanceModalContent);
+    });
+
+    // 点击模态框外部关闭
+    addStudentModal.addEventListener('click', (e) => {
+      if (e.target === addStudentModal) {
+        hideModal(addStudentModal, modalContent);
+      }
+    });
+
+    addAttendanceModal.addEventListener('click', (e) => {
+      if (e.target === addAttendanceModal) {
+        hideModal(addAttendanceModal, attendanceModalContent);
+      }
+    });
+
+    // 加载学员数据
+    async function loadStudents() {
+      try {
+        const response = await fetch('/api/students');
+        const students = await response.json();
+
+        // 更新学员表格
+        studentsTableBody.innerHTML = '';
+        if (students.length === 0) {
+          studentsTableBody.innerHTML = `
+            <tr class="text-center">
+              <td colspan="6" class="px-6 py-10 text-gray-500">
+                <i class="fa fa-info-circle mr-2"></i>暂无学员数据
+              </td>
+            </tr>
+          `;
+        } else {
+          students.forEach(student => {
+            const row = document.createElement('tr');
+            row.className = 'hover:bg-gray-50 transition-all-300';
+            row.innerHTML = `
+              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-dark">${student.student_id}</td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${student.name}</td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${student.total_hours}</td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${student.used_hours}</td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 ${student.remaining_hours <= 4 ? 'text-red-500 font-medium' : ''}">${student.remaining_hours} ${student.remaining_hours <= 4 ? '<i class="fa fa-exclamation-circle ml-1"></i>' : ''}</td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                <button class="text-primary hover:text-primary/80 mr-3 edit-student" data-id="${student.id}">
+                  <i class="fa fa-pencil"></i>
+                </button>
+                <button class="text-red-500 hover:text-red-600 delete-student" data-id="${student.id}">
+                  <i class="fa fa-trash"></i>
+                </button>
+              </td>
+            `;
+            studentsTableBody.appendChild(row);
+          });
+
+          // 添加编辑和删除事件监听
+          document.querySelectorAll('.edit-student').forEach(btn => {
+            btn.addEventListener('click', () => editStudent(btn.dataset.id));
+          });
+          document.querySelectorAll('.delete-student').forEach(btn => {
+            btn.addEventListener('click', () => deleteStudent(btn.dataset.id));
+          });
+        }
+
+        // 更新统计数据
+        totalStudents.textContent = students.length;
+        const totalHoursValue = students.reduce((sum, student) => sum + parseFloat(student.total_hours), 0);
+        totalHours.textContent = totalHoursValue.toFixed(1);
+        const usedHoursValue = students.reduce((sum, student) => sum + parseFloat(student.used_hours), 0);
+        usedHours.textContent = usedHoursValue.toFixed(1);
+        const remainingHoursValue = totalHoursValue - usedHoursValue;
+        remainingHours.textContent = remainingHoursValue.toFixed(1);
+
+        // 更新学员筛选器
+        updateStudentFilters(students);
+
+        // 更新图表
+        updateCharts(students);
+
+        // 检查并显示课时预警
+        const lowHoursStudents = students.filter(student => student.remaining_hours <= 4);
+        const lowHoursAlert = document.getElementById('low-hours-alert');
+        const alertMessage = document.getElementById('alert-message');
+        
+        if (lowHoursStudents.length > 0) {
+          lowHoursAlert.classList.remove('hidden');
+          if (lowHoursStudents.length === 1) {
+            alertMessage.textContent = `警告: 学员 ${lowHoursStudents[0].name} 剩余课时不足4课时，请及时续费。`;
+          } else {
+            alertMessage.textContent = `警告: 有 ${lowHoursStudents.length} 名学员剩余课时不足4课时，请及时续费。`;
+          }
+        } else {
+          lowHoursAlert.classList.add('hidden');
+        }
+      } catch (error) {
+        console.error('加载学员数据失败:', error);
+        studentsTableBody.innerHTML = `
+          <tr class="text-center">
+            <td colspan="6" class="px-6 py-10 text-red-500">
+              <i class="fa fa-exclamation-circle mr-2"></i>加载学员数据失败
+            </td>
+          </tr>
+        `;
+      }
+    }
+
+    // 加载课时记录数据
+    async function loadAttendances() {
+      try {
+        const response = await fetch('/api/attendances');
+        const attendances = await response.json();
+
+        // 应用筛选
+        const searchTerm = attendanceSearch.value.toLowerCase();
+        const studentFilter = attendanceStudentFilter.value;
+        const dateFilter = attendanceDateFilter.value;
+
+        const filteredAttendances = attendances.filter(attendance => {
+          const matchesSearch = attendance.student_name.toLowerCase().includes(searchTerm) ||
+                               attendance.class_date.includes(searchTerm);
+          const matchesStudent = studentFilter === 'all' || attendance.student_id == studentFilter;
+          const matchesDate = !dateFilter || attendance.class_date === dateFilter;
+          return matchesSearch && matchesStudent && matchesDate;
+        });
+
+        // 更新课时记录表格
+        attendancesTableBody.innerHTML = '';
+        if (filteredAttendances.length === 0) {
+          attendancesTableBody.innerHTML = `
+            <tr class="text-center">
+              <td colspan="4" class="px-6 py-10 text-gray-500">
+                <i class="fa fa-info-circle mr-2"></i>暂无课时记录数据
+              </td>
+            </tr>
+          `;
+        } else {
+          // 按日期降序排序
+          filteredAttendances.sort((a, b) => new Date(b.class_date) - new Date(a.class_date));
+
+          // 格式化日期时间函数（使用本地时间处理）
+          function formatDateTime(isoString) {
+            const date = new Date(isoString);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            return `${year}-${month}-${day} ${hours}:${minutes}`;
+          }
+
+          filteredAttendances.forEach(attendance => {
+            const row = document.createElement('tr');
+            row.className = 'hover:bg-gray-50 transition-all-300';
+            row.innerHTML = `
+              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-dark">${attendance.student_name}</td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${formatDateTime(attendance.class_date)}</td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${attendance.hours}</td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                <button class="text-primary hover:text-primary/80 mr-3 edit-attendance" data-id="${attendance.id}">
+                  <i class="fa fa-pencil"></i>
+                </button>
+                <button class="text-red-500 hover:text-red-600 delete-attendance" data-id="${attendance.id}">
+                  <i class="fa fa-trash"></i>
+                </button>
+              </td>
+            `;
+            attendancesTableBody.appendChild(row);
+          });
+
+          // 添加编辑和删除事件监听
+          document.querySelectorAll('.edit-attendance').forEach(btn => {
+            btn.addEventListener('click', () => editAttendance(btn.dataset.id));
+          });
+          document.querySelectorAll('.delete-attendance').forEach(btn => {
+            btn.addEventListener('click', () => deleteAttendance(btn.dataset.id));
+          });
+        }
+      } catch (error) {
+        console.error('加载课时记录数据失败:', error);
+        attendancesTableBody.innerHTML = `
+          <tr class="text-center">
+            <td colspan="4" class="px-6 py-10 text-red-500">
+              <i class="fa fa-exclamation-circle mr-2"></i>加载课时记录数据失败
+            </td>
+          </tr>
+        `;
+      }
+    }
+
+    // 更新学员筛选器
+    function updateStudentFilters(students) {
+      // 保存当前选中的值
+      const currentValue = attendanceStudentFilter.value;
+
+      // 清空现有选项（保留"所有学员"）
+      attendanceStudentFilter.innerHTML = '<option value="all">所有学员</option>';
+      attendanceStudent.innerHTML = '<option value="">-- 请选择学员 --</option>';
+
+      // 添加新选项
+      students.forEach(student => {
+        const option1 = document.createElement('option');
+        option1.value = student.id;
+        option1.textContent = student.name;
+        attendanceStudentFilter.appendChild(option1);
+
+        const option2 = document.createElement('option');
+        option2.value = student.id;
+        option2.textContent = student.name;
+        attendanceStudent.appendChild(option2);
+      });
+
+      // 恢复选中的值
+      if (currentValue && attendanceStudentFilter.querySelector(`option[value="${currentValue}"]`)) {
+        attendanceStudentFilter.value = currentValue;
+      }
+    }
+
+    // 加载添加课时记录的学员列表
+    async function loadStudentsForAttendance() {
+      try {
+        const response = await fetch('/api/students');
+        const students = await response.json();
+        updateStudentFilters(students);
+      } catch (error) {
+        console.error('加载学员数据失败:', error);
+      }
+    }
+
+    // 更新图表
+    function updateCharts(students) {
+      // 学员课时分布图表
+      // 显示所有有课时的学员，不限制数量
+      const topStudents = [...students]
+        .filter(student => student.total_hours > 0)
+        .sort((a, b) => b.total_hours - a.total_hours);
+
+      const studentsCtx = document.getElementById('students-hours-chart').getContext('2d');
+      if (window.studentsChart) {
+        window.studentsChart.destroy();
+      }
+      window.studentsChart = new Chart(studentsCtx, {
+        type: 'bar',
+        data: {
+          labels: topStudents.map(student => student.name),
+          datasets: [{
+            label: '总课时',
+            data: topStudents.map(student => student.total_hours),
+            backgroundColor: '#3b82f6',
+            borderRadius: 4
+          }, {
+            label: '已用课时',
+            data: topStudents.map(student => student.used_hours),
+            backgroundColor: '#f59e0b',
+            borderRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            y: {
+              beginAtZero: true
+            },
+          },
+          plugins: {
+            legend: {
+              position: 'bottom'
+            }
+          }
+        }
+      });
+
+      // 加载按月交费金额统计图表
+      loadMonthlyPaymentsChart();
+    }
+
+    // 加载按月交费金额统计图表
+    async function loadMonthlyPaymentsChart() {
+      try {
+        console.log('开始加载按月交费数据');
+        const response = await fetch('/api/statistics/monthly-payments');
+        console.log('API响应状态:', response.status);
+        
+        if (!response.ok) {
+          throw new Error(`API请求失败: ${response.status} ${response.statusText}`);
+        }
+        
+        const monthlyData = await response.json();
+        console.log('成功获取数据:', monthlyData);
+        console.log('数据结构:', JSON.stringify(monthlyData, null, 2));
+        console.log('数据长度:', monthlyData.length);
+        if (monthlyData.length > 0) {
+          console.log('第一条数据:', monthlyData[0]);
+          console.log('是否包含details:', 'details' in monthlyData[0]);
+        }
+        
+        // 检查数据是否为空
+        if (!monthlyData || monthlyData.length === 0) {
+          console.warn('没有获取到交费数据');
+          // 显示空状态提示
+          const chartContainer = document.getElementById('monthly-payments-chart').parentElement;
+          chartContainer.innerHTML = '<div class="text-center py-10 text-gray-500"><i class="fa fa-info-circle mr-2"></i>暂无交费数据</div>';
+          return;
+        }
+
+        const paymentsCtx = document.getElementById('monthly-payments-chart').getContext('2d');
+        if (window.paymentsChart) {
+          window.paymentsChart.destroy();
+        }
+        
+        // 获取图表容器
+        const chartContainer = document.getElementById('monthly-payments-chart').parentElement;
+        
+        window.paymentsChart = new Chart(paymentsCtx, {
+          type: 'bar',
+          data: {
+            labels: monthlyData.map(item => item.month),
+            datasets: [{
+              label: '交费金额 (元)',
+              data: monthlyData.map(item => parseFloat(item.total_payment)),
+              backgroundColor: 'rgba(16, 185, 129, 0.2)',
+              borderColor: 'rgba(16, 185, 129, 1)',
+              borderWidth: 2,
+              fill: false
+
+            }]
+          },
+          options: {
+            responsive: true,
+            scales: {
+                y: {
+                  beginAtZero: true,
+                  suggestedMax: Math.max(...monthlyData.map(item => parseFloat(item.total_payment))) * 1.2 || 1000,
+                  ticks: {
+                    callback: function(value) {
+                      return '¥' + value;
+                    }
+                  }
+                },
+                x: {
+                  grid: {
+                    display: false
+                  }
+                }
+            },
+            plugins: {
+                legend: {
+                  position: 'bottom'
+                },
+                tooltip: {
+                  enabled: true,
+                  backgroundColor: 'rgba(0, 0, 0, 0.7)',
+                  titleColor: '#fff',
+                  bodyColor: '#fff',
+                  borderColor: 'rgba(255, 255, 255, 0.2)',
+                  borderWidth: 1,
+                  padding: 10,
+                  cornerRadius: 4,
+                  callbacks: {
+                    label: function(context) {
+                      return `交费金额: ¥${context.raw.toFixed(2)}`;
+                    }
+                  }
+                },
+                // 使用内置钩子绘制数据标签
+                afterDraw: function(chart) {
+                  const { ctx, chartArea: { top, bottom, left, right, width, height } } = chart;
+                  ctx.save();
+                  ctx.font = 'bold 12px Arial';
+                  ctx.fillStyle = '#000';
+                  ctx.textAlign = 'center';
+
+                  chart.data.datasets.forEach((dataset, datasetIndex) => {
+                    chart.getDatasetMeta(datasetIndex).data.forEach((datum, index) => {
+                      const value = dataset.data[index];
+                      if (value !== null && value !== undefined) {
+                        // 在柱子顶部绘制数值
+                        ctx.fillText('¥' + value.toFixed(2), datum.x, datum.y - 10);
+                      }
+                    });
+                  });
+
+                  ctx.restore();
+                }
+              }
+          }
+        });
+      } catch (error) {
+        console.error('加载按月交费数据失败:', error);
+      }
+    }
+
+    // 添加学员
+    addStudentForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(addStudentForm);
+      const studentData = Object.fromEntries(formData.entries());
+
+      try {
+        const response = await fetch('/api/students', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(studentData)
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.message || '添加学员失败');
+        }
+
+        // 关闭模态框并重置表单
+        hideModal(addStudentModal, modalContent);
+        addStudentForm.reset();
+
+        // 重新加载学员数据
+        loadStudents();
+
+        // 显示成功提示
+        showNotification('学员添加成功', 'success');
+      } catch (error) {
+        console.error('添加学员失败:', error);
+        showNotification(error.message, 'error');
+      }
+    });
+
+    // 添加课时记录
+    addAttendanceForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(addAttendanceForm);
+      const attendanceData = Object.fromEntries(formData.entries());
+
+      try {
+        const response = await fetch('/api/attendances', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(attendanceData)
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.message || '添加课时记录失败');
+        }
+
+        // 关闭模态框并重置表单
+        hideModal(addAttendanceModal, attendanceModalContent);
+        addAttendanceForm.reset();
+
+        // 重新加载数据
+        loadStudents();
+        loadAttendances();
+
+        // 显示成功提示
+        showNotification('课时记录添加成功', 'success');
+      } catch (error) {
+        console.error('添加课时记录失败:', error);
+        showNotification(error.message, 'error');
+      }
+    });
+
+    // 编辑学员
+    async function editStudent(id) {
+      try {
+        // 获取学员信息
+        const response = await fetch(`/api/students/${id}`);
+        if (!response.ok) {
+          throw new Error('获取学员信息失败');
+        }
+        const student = await response.json();
+
+        // 填充表单
+        document.getElementById('edit-student-id').value = student.id;
+        document.getElementById('edit-student-id-input').value = student.student_id;
+        document.getElementById('edit-student-name').value = student.name;
+        document.getElementById('edit-total-hours').value = student.total_hours;
+        document.getElementById('edit-payment-amount').value = student.payment_amount;
+
+        // 显示编辑模态框
+        showModal(document.getElementById('edit-student-modal'), document.getElementById('edit-modal-content'));
+      } catch (error) {
+        console.error('编辑学员失败:', error);
+        showNotification(error.message, 'error');
+      }
+    }
+
+    // 编辑课时记录表单提交
+    editAttendanceForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const attendanceId = editAttendanceId.value;
+      const formData = new FormData(editAttendanceForm);
+      const attendanceData = Object.fromEntries(formData.entries());
+
+      try {
+        const response = await fetch(`/api/attendances/${attendanceId}`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(attendanceData)
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.message || '更新课时记录失败');
+        }
+
+        // 关闭模态框
+        hideModal(editAttendanceModal, editAttendanceModalContent);
+
+        // 重新加载数据
+        loadStudents();
+        loadAttendances();
+
+        // 显示成功提示
+        showNotification('课时记录更新成功', 'success');
+      } catch (error) {
+        console.error('更新课时记录失败:', error);
+        showNotification(error.message, 'error');
+      }
+    });
+
+    // 取消编辑课时记录
+    cancelEditAttendance.addEventListener('click', () => {
+      hideModal(editAttendanceModal, editAttendanceModalContent);
+    });
+
+    // 关闭编辑课时记录模态框
+    closeEditAttendanceModal.addEventListener('click', () => {
+      hideModal(editAttendanceModal, editAttendanceModalContent);
+    });
+
+    // 点击编辑课时记录模态框外部关闭
+    editAttendanceModal.addEventListener('click', (e) => {
+      if (e.target === editAttendanceModal) {
+        hideModal(editAttendanceModal, editAttendanceModalContent);
+      }
+    });
+
+    // 编辑学员表单提交
+    document.getElementById('edit-student-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const studentId = document.getElementById('edit-student-id').value;
+      const formData = new FormData(document.getElementById('edit-student-form'));
+      const studentData = Object.fromEntries(formData.entries());
+
+      try {
+        const response = await fetch(`/api/students/${studentId}`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(studentData)
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.message || '更新学员失败');
+        }
+
+        // 关闭模态框
+        hideModal(document.getElementById('edit-student-modal'), document.getElementById('edit-modal-content'));
+
+        // 重新加载学员数据
+        loadStudents();
+
+        // 显示成功提示
+        showNotification('学员更新成功', 'success');
+      } catch (error) {
+        console.error('更新学员失败:', error);
+        showNotification(error.message, 'error');
+      }
+    });
+
+    // 取消编辑学员
+    document.getElementById('cancel-edit-student').addEventListener('click', () => {
+      hideModal(document.getElementById('edit-student-modal'), document.getElementById('edit-modal-content'));
+    });
+
+    // 关闭编辑学员模态框
+    document.getElementById('close-edit-student-modal').addEventListener('click', () => {
+      hideModal(document.getElementById('edit-student-modal'), document.getElementById('edit-modal-content'));
+    });
+
+    // 点击编辑模态框外部关闭
+    document.getElementById('edit-student-modal').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('edit-student-modal')) {
+        hideModal(document.getElementById('edit-student-modal'), document.getElementById('edit-modal-content'));
+      }
+    });
+
+    // 删除学员
+    async function deleteStudent(id) {
+      if (!confirm('确定要删除该学员吗？此操作将同时删除该学员的所有课时记录。')) {
+        return;
+      }
+
+      try {
+        const response = await fetch(`/api/students/${id}`, {
+          method: 'DELETE'
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.message || '删除学员失败');
+        }
+
+        // 重新加载数据
+        loadStudents();
+        loadAttendances();
+
+        // 显示成功提示
+        showNotification('学员删除成功', 'success');
+      } catch (error) {
+        console.error('删除学员失败:', error);
+        showNotification(error.message, 'error');
+      }
+    }
+
+    // 编辑课时记录
+    async function editAttendance(id) {
+      try {
+        // 获取课时记录信息
+        const response = await fetch(`/api/attendances/${id}`);
+        if (!response.ok) {
+          throw new Error('获取课时记录信息失败');
+        }
+        const attendance = await response.json();
+
+        // 加载学员列表
+        await loadStudentsForAttendanceEdit();
+
+        // 填充表单
+        editAttendanceId.value = attendance.id;
+        editAttendanceStudent.value = attendance.student_id;
+        // 使用本地时间格式化
+        const date = new Date(attendance.class_date);
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+        const formattedDate = `${year}-${month}-${day}T${hours}:${minutes}`;
+        editAttendanceDate.value = formattedDate;
+        editAttendanceHours.value = attendance.hours;
+
+        // 显示编辑模态框
+        showModal(editAttendanceModal, editAttendanceModalContent);
+      } catch (error) {
+        console.error('编辑课时记录失败:', error);
+        showNotification(error.message, 'error');
+      }
+    }
+
+    // 加载编辑课时记录的学员列表
+    async function loadStudentsForAttendanceEdit() {
+      try {
+        const response = await fetch('/api/students');
+        const students = await response.json();
+
+        // 清空现有选项
+        editAttendanceStudent.innerHTML = '<option value="">-- 请选择学员 --</option>';
+
+        // 添加新选项
+        students.forEach(student => {
+          const option = document.createElement('option');
+          option.value = student.id;
+          option.textContent = student.name;
+          editAttendanceStudent.appendChild(option);
+        });
+      } catch (error) {
+        console.error('加载学员数据失败:', error);
+      }
+    }
+
+    // 删除课时记录
+    async function deleteAttendance(id) {
+      if (!confirm('确定要删除该课时记录吗？')) {
+        return;
+      }
+
+      try {
+        const response = await fetch(`/api/attendances/${id}`, {
+          method: 'DELETE'
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.message || '删除课时记录失败');
+        }
+
+        // 重新加载数据
+        loadStudents();
+        loadAttendances();
+
+        // 显示成功提示
+        showNotification('课时记录删除成功', 'success');
+      } catch (error) {
+        console.error('删除课时记录失败:', error);
+        showNotification(error.message, 'error');
+      }
+    }
+
+    // 显示通知
+    function showNotification(message, type = 'info') {
+      // 创建通知元素
+      const notification = document.createElement('div');
+      notification.className = `fixed top-4 right-4 px-4 py-3 rounded-lg shadow-lg transform transition-all duration-300 translate-x-full z-50 ${type === 'success' ? 'bg-green-500 text-white' : type === 'error' ? 'bg-red-500 text-white' : 'bg-blue-500 text-white'}`;
+      notification.innerHTML = `
+        <div class="flex items-center">
+          <i class="fa fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'} mr-2"></i>
+          <span>${message}</span>
+        </div>
+      `;
+
+      // 添加到文档
+      document.body.appendChild(notification);
+
+      // 显示通知
+      setTimeout(() => {
+        notification.classList.remove('translate-x-full');
+      }, 10);
+
+      // 3秒后隐藏通知
+      setTimeout(() => {
+        notification.classList.add('translate-x-full');
+        setTimeout(() => {
+          document.body.removeChild(notification);
+        }, 300);
+      }, 3000);
+    }
+
+    // 搜索和筛选事件
+    studentSearch.addEventListener('input', loadStudents);
+    attendanceSearch.addEventListener('input', loadAttendances);
+    attendanceStudentFilter.addEventListener('change', loadAttendances);
+    attendanceDateFilter.addEventListener('change', loadAttendances);
+
+    // 初始加载数据
+    document.addEventListener('DOMContentLoaded', () => {
+      loadStudents();
+      loadAttendances();
+    });
+  </script>
+</body>
+</html>
